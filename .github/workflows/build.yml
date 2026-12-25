@@ -36,16 +36,18 @@ jobs:
           ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
         run: |
           export PATH="$JAVA_HOME/bin:$PATH"
-          java -version
-          rm -rf .buildozer/android/platform/build-*/dists/* /home/runner/.buildozer/android/platform/android-sdk/build-tools/38* || true
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          if [ ! -d "$ANDROID_HOME/cmdline-tools/latest" ]; then
+          SDK_DIR="$ANDROID_HOME"
+          mkdir -p "$SDK_DIR/cmdline-tools"
+          if [ ! -d "$SDK_DIR/cmdline-tools/latest" ]; then
             curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline.zip
             unzip -q /tmp/cmdline.zip -d /tmp/cmdline
-            mv /tmp/cmdline/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+            mv /tmp/cmdline/cmdline-tools "$SDK_DIR/cmdline-tools/latest"
           fi
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-33" "build-tools;33.0.2" "ndk;25.1.8937393"
+          mkdir -p "$SDK_DIR/tools/bin"
+          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "$SDK_DIR/tools/bin/sdkmanager"
+          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/avdmanager" "$SDK_DIR/tools/bin/avdmanager"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses || true
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
           yes | buildozer android debug
 
       - name: Upload APK
