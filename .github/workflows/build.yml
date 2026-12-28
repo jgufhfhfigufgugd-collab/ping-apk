@@ -1,4 +1,4 @@
-١name: Build Ping Monitor APK
+name: Build Ping Monitor APK
 
 on:
   workflow_dispatch:
@@ -12,21 +12,11 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
-
-      - name: Cache Buildozer & Android
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.buildozer
-            .buildozer
-          key: ping-apk-v5-ndk25b-${{ hashFiles('buildozer.spec', 'main.py') }}
 
       - name: Install system dependencies
         run: |
@@ -44,7 +34,7 @@ jobs:
           ANDROID_NDK: ""
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          yes | buildozer -v android debug
+          yes | buildozer android debug
 
       - name: Upload APK
         if: success()
