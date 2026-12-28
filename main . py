@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-import os
 import socket
 import time
 import threading
@@ -11,24 +10,15 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.scrollview import ScrollView
 from kivy.clock import Clock
 from kivy.core.window import Window
-from kivy.core.text import LabelBase
 from kivy.utils import get_color_from_hex
 from kivy.graphics import Color, RoundedRectangle
 
-# ========== 注册阿拉伯字体 ==========
-FONT_PATH = os.path.join(os.path.dirname(__file__), "NotoNaskhArabic-Regular.ttf")
-if os.path.exists(FONT_PATH):
-    LabelBase.register(name="Arabic", fn_regular=FONT_PATH)
-    ARABIC_FONT = "Arabic"
-else:
-    ARABIC_FONT = "Roboto"  # 回退
-
-# ========== 配置 ==========
+# ========== إعدادات ==========
 DEFAULT_HOST = "8.8.8.8"
 PING_INTERVAL = 1.0
-GAME_PING_THRESHOLD_GOOD = 80
-GAME_PING_THRESHOLD_OK = 150
-GAME_JITTER_THRESHOLD = 30
+GAME_PING_GOOD = 80
+GAME_PING_OK = 150
+GAME_JITTER_LIMIT = 30
 
 
 class PingMonitorApp(App):
@@ -42,11 +32,11 @@ class PingMonitorApp(App):
 
     def build(self):
         Window.clearcolor = get_color_from_hex("#0D1117")
-        self.title = "مراقب البينق"
+        self.title = "Ping Monitor"
 
         root = BoxLayout(orientation="vertical", padding=16, spacing=12)
 
-        # ---------- 顶部实时显示区 ----------
+        # ---------- بطاقة العرض العلوية ----------
         top_card = BoxLayout(
             orientation="vertical",
             size_hint_y=0.28,
@@ -58,27 +48,24 @@ class PingMonitorApp(App):
             self.top_rect = RoundedRectangle(
                 pos=top_card.pos, size=top_card.size, radius=[12]
             )
-        top_card.bind(pos=self._update_rect, size=self._update_rect)
+        top_card.bind(pos=self._update_top_rect, size=self._update_top_rect)
 
         self.ping_label = Label(
             text="--",
             font_size="72sp",
             bold=True,
-            font_name=ARABIC_FONT,
             color=get_color_from_hex("#3FB950"),
         )
         self.ping_unit = Label(
-            text="مللي ثانية",
+            text="ms",
             font_size="16sp",
-            font_name=ARABIC_FONT,
             color=get_color_from_hex("#8B949E"),
             size_hint_y=None,
             height=22,
         )
         self.status_label = Label(
-            text="في انتظار البدء...",
+            text="Ready...",
             font_size="16sp",
-            font_name=ARABIC_FONT,
             color=get_color_from_hex("#8B949E"),
         )
         top_card.add_widget(self.ping_label)
@@ -86,14 +73,13 @@ class PingMonitorApp(App):
         top_card.add_widget(self.status_label)
         root.add_widget(top_card)
 
-        # ---------- 输入区 ----------
+        # ---------- حقل الإدخال ----------
         input_row = BoxLayout(size_hint_y=None, height=48, spacing=8)
         self.host_input = TextInput(
             text=DEFAULT_HOST,
-            hint_text="أدخل IP أو اسم النطاق (مثال: 8.8.8.8)",
+            hint_text="IP or Domain (e.g. 8.8.8.8)",
             multiline=False,
             font_size="16sp",
-            font_name=ARABIC_FONT,
             background_color=get_color_from_hex("#21262D"),
             foreground_color=get_color_from_hex("#E6EDF3"),
             cursor_color=get_color_from_hex("#58A6FF"),
@@ -102,13 +88,12 @@ class PingMonitorApp(App):
         input_row.add_widget(self.host_input)
         root.add_widget(input_row)
 
-        # ---------- 按钮区 ----------
+        # ---------- الأزرار ----------
         btn_row = BoxLayout(size_hint_y=None, height=52, spacing=10)
 
         self.start_btn = Button(
-            text="▶ ابدأ المراقبة",
+            text="START",
             font_size="16sp",
-            font_name=ARABIC_FONT,
             background_normal="",
             background_color=get_color_from_hex("#238636"),
             color=get_color_from_hex("#FFFFFF"),
@@ -117,9 +102,8 @@ class PingMonitorApp(App):
         btn_row.add_widget(self.start_btn)
 
         self.game_btn = Button(
-            text="🎮 وضع الألعاب",
+            text="GAME MODE",
             font_size="16sp",
-            font_name=ARABIC_FONT,
             background_normal="",
             background_color=get_color_from_hex("#1F6FEB"),
             color=get_color_from_hex("#FFFFFF"),
@@ -129,7 +113,7 @@ class PingMonitorApp(App):
 
         root.add_widget(btn_row)
 
-        # ---------- 游戏模式结果卡片 ----------
+        # ---------- بطاقة نتيجة وضع الألعاب ----------
         self.game_card = BoxLayout(
             orientation="vertical",
             size_hint_y=None,
@@ -148,13 +132,11 @@ class PingMonitorApp(App):
             text="",
             font_size="20sp",
             bold=True,
-            font_name=ARABIC_FONT,
             color=get_color_from_hex("#E6EDF3"),
         )
         self.game_detail = Label(
             text="",
             font_size="14sp",
-            font_name=ARABIC_FONT,
             color=get_color_from_hex("#8B949E"),
             halign="center",
         )
@@ -162,25 +144,23 @@ class PingMonitorApp(App):
         self.game_card.add_widget(self.game_detail)
         root.add_widget(self.game_card)
 
-        # ---------- 历史日志 ----------
-        log_label = Label(
-            text="📊 سجل المراقبة",
+        # ---------- السجل ----------
+        log_title = Label(
+            text="LOG",
             font_size="14sp",
-            font_name=ARABIC_FONT,
             color=get_color_from_hex("#8B949E"),
             size_hint_y=None,
             height=28,
-            halign="right",
+            halign="left",
         )
-        root.add_widget(log_label)
+        root.add_widget(log_title)
 
         scroll = ScrollView(size_hint_y=0.35)
         self.log_label = Label(
             text="",
             font_size="13sp",
-            font_name=ARABIC_FONT,
             color=get_color_from_hex("#C9D1D9"),
-            halign="right",
+            halign="left",
             valign="top",
             size_hint_y=None,
         )
@@ -192,7 +172,8 @@ class PingMonitorApp(App):
 
         return root
 
-    def _update_rect(self, instance, value):
+    # ---------- تحديث خلفيات البطاقات ----------
+    def _update_top_rect(self, instance, value):
         self.top_rect.pos = instance.pos
         self.top_rect.size = instance.size
 
@@ -200,15 +181,13 @@ class PingMonitorApp(App):
         self.game_rect.pos = instance.pos
         self.game_rect.size = instance.size
 
-    # ========== Ping 核心 ==========
+    # ---------- Ping ----------
     def tcp_ping(self, host, timeout=3):
         try:
             start = time.time()
             sock = socket.create_connection((host, 80), timeout=timeout)
             sock.close()
             return (time.time() - start) * 1000
-        except socket.timeout:
-            return None
         except Exception:
             return None
 
@@ -221,7 +200,7 @@ class PingMonitorApp(App):
 
         threading.Thread(target=worker, daemon=True).start()
 
-    # ========== 监控循环 ==========
+    # ---------- المراقبة ----------
     def toggle_monitor(self, instance):
         if self.is_monitoring:
             self.stop_monitor()
@@ -231,13 +210,13 @@ class PingMonitorApp(App):
     def start_monitor(self):
         host = self.host_input.text.strip()
         if not host:
-            self.status_label.text = "⚠️ الرجاء إدخال عنوان"
+            self.status_label.text = "Enter a host"
             return
         self.host = host
         self.is_monitoring = True
-        self.start_btn.text = "⏹ إيقاف المراقبة"
+        self.start_btn.text = "STOP"
         self.start_btn.background_color = get_color_from_hex("#DA3633")
-        self.status_label.text = f"المراقبة جارية: {host}"
+        self.status_label.text = f"Monitoring: {host}"
 
         def tick(dt):
             if not self.is_monitoring:
@@ -252,32 +231,32 @@ class PingMonitorApp(App):
         if self.monitor_event:
             self.monitor_event.cancel()
             self.monitor_event = None
-        self.start_btn.text = "▶ ابدأ المراقبة"
+        self.start_btn.text = "START"
         self.start_btn.background_color = get_color_from_hex("#238636")
-        self.status_label.text = "تم الإيقاف"
+        self.status_label.text = "Stopped"
 
     def _on_ping_result(self, ms):
         if not self.is_monitoring:
             return
 
         if ms is None:
-            self.ping_label.text = "انتهت المهلة"
+            self.ping_label.text = "TIMEOUT"
             self.ping_label.color = get_color_from_hex("#F85149")
-            self._append_log(f"❌ {self.host} انتهت المهلة")
+            self._append_log(f"X {self.host} timeout")
         else:
             self.ping_history.append(ms)
             if len(self.ping_history) > self.max_history:
                 self.ping_history.pop(0)
 
             self.ping_label.text = f"{ms:.0f}"
-            if ms < GAME_PING_THRESHOLD_GOOD:
+            if ms < GAME_PING_GOOD:
                 color = "#3FB950"
-            elif ms < GAME_PING_THRESHOLD_OK:
+            elif ms < GAME_PING_OK:
                 color = "#D29922"
             else:
                 color = "#F85149"
             self.ping_label.color = get_color_from_hex(color)
-            self._append_log(f"✅ {self.host}  {ms:.1f} مللي ثانية")
+            self._append_log(f"> {self.host}  {ms:.1f} ms")
 
     def _append_log(self, line):
         current = self.log_label.text
@@ -287,10 +266,10 @@ class PingMonitorApp(App):
             lines = lines[:20]
         self.log_label.text = "\n".join(lines)
 
-    # ========== 游戏模式 ==========
+    # ---------- وضع الألعاب ----------
     def run_game_check(self, instance):
         self.game_btn.disabled = True
-        self.game_btn.text = "جاري الفحص..."
+        self.game_btn.text = "TESTING..."
         self.game_card.height = 0
 
         def worker():
@@ -300,45 +279,36 @@ class PingMonitorApp(App):
                 if ms is not None:
                     samples.append(ms)
                 time.sleep(0.3)
-
-            Clock.schedule_once(
-                lambda dt: self._show_game_result(samples), 0
-            )
+            Clock.schedule_once(lambda dt: self._show_game_result(samples), 0)
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _show_game_result(self, samples):
         self.game_btn.disabled = False
-        self.game_btn.text = "🎮 وضع الألعاب"
+        self.game_btn.text = "GAME MODE"
         self.game_card.height = 100
 
         if len(samples) < 3:
-            self.game_verdict.text = "❌ الشبكة غير مستقرة"
+            self.game_verdict.text = "BAD NETWORK"
             self.game_verdict.color = get_color_from_hex("#F85149")
-            self.game_detail.text = "فقدان كبير للحزم، غير مناسب للألعاب"
+            self.game_detail.text = "High packet loss"
             return
 
         avg = sum(samples) / len(samples)
         jitter = max(samples) - min(samples)
 
-        if avg < GAME_PING_THRESHOLD_GOOD and jitter < GAME_JITTER_THRESHOLD:
-            self.game_verdict.text = "✅ مناسب للألعاب"
+        if avg < GAME_PING_GOOD and jitter < GAME_JITTER_LIMIT:
+            self.game_verdict.text = "GOOD FOR GAMING"
             self.game_verdict.color = get_color_from_hex("#3FB950")
-            self.game_detail.text = (
-                f"المتوسط {avg:.0f} مللي ثانية | التذبذب {jitter:.0f} مللي ثانية\nسلس، يمكنك اللعب بثقة"
-            )
-        elif avg < GAME_PING_THRESHOLD_OK:
-            self.game_verdict.text = "⚠️ قابل للعب بصعوبة"
+            self.game_detail.text = f"Avg {avg:.0f}ms | Jitter {jitter:.0f}ms"
+        elif avg < GAME_PING_OK:
+            self.game_verdict.text = "PLAYABLE"
             self.game_verdict.color = get_color_from_hex("#D29922")
-            self.game_detail.text = (
-                f"المتوسط {avg:.0f} مللي ثانية | التذبذب {jitter:.0f} مللي ثانية\nقد يوجد تقطيع خفيف"
-            )
+            self.game_detail.text = f"Avg {avg:.0f}ms | Jitter {jitter:.0f}ms"
         else:
-            self.game_verdict.text = "❌ غير مناسب للألعاب"
+            self.game_verdict.text = "NOT FOR GAMING"
             self.game_verdict.color = get_color_from_hex("#F85149")
-            self.game_detail.text = (
-                f"المتوسط {avg:.0f} مللي ثانية | التذبذب {jitter:.0f} مللي ثانية\nالتأخير مرتفع، جرّب شبكة أخرى"
-            )
+            self.game_detail.text = f"Avg {avg:.0f}ms | Jitter {jitter:.0f}ms"
 
 
 if __name__ == "__main__":
